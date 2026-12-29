@@ -25,3 +25,6 @@ __pycache__/
 
 # Large media (keep outside git)
 *.mp4
+
+# Database dumps on the server
+deploy/backups/
