@@ -50,10 +50,11 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backups:/backups
-    # Bound to the server's loopback only: not reachable from the internet.
-    # From a PC, connect through an SSH tunnel (see README.md, "Database access").
+    # Bound to the server's loopback by default: not reachable from the internet.
+    # From a PC, connect through an SSH tunnel (see README.md, "Database access"),
+    # or set POSTGRES_PUBLIC_PORT=5432 in .env to accept connections from anywhere.
     ports:
-      - "127.0.0.1:5432:5432"
+      - "${POSTGRES_PUBLIC_PORT:-127.0.0.1:5432}:5432"
     shm_size: 256mb
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]

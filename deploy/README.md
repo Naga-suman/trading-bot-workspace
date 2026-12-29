@@ -104,8 +104,14 @@ service, so the services themselves stay off the internet.
 
 ### Database access
 
-Postgres listens only on the server's loopback (`127.0.0.1:5432`), so it is reached
-through SSH, with the same key used to log in.
+By default Postgres listens only on the server's loopback (`127.0.0.1:5432`), so it is
+reached through SSH, with the same key used to log in.
+
+**Direct access instead** (no SSH): add `POSTGRES_PUBLIC_PORT=5432` to `.env` and run
+`docker compose up -d postgres`. Then connect to `194.163.190.222:5432` with the values
+below. Anyone on the internet can then try passwords, so keep `POSTGRES_PASSWORD` long and
+random, and ideally allow 5432 only from your own IP in the Contabo firewall. Docker
+opens published ports itself, so `ufw` on the server does not block them.
 
 | Setting | Value |
 |---|---|
