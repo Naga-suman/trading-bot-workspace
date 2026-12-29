@@ -1,0 +1,27 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+old-env-files/
+oracle cloud/
+*.pem
+.oci/
+
+# Each service is its own repo
+ai-trade-decision-service/
+analysis-service/
+kite-connect-analysis/
+logging-service/
+news-signals/
+trading-bot-ui/
+
+# Runtime output
+logs/
+__pycache__/
+*.pyc
+
+# Tool runtime files
+.github/modernize/.runtime/
+
+# Large media (keep outside git)
+*.mp4

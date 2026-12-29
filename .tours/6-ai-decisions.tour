@@ -1,0 +1,188 @@
+{
+ "$schema": "https://aka.ms/codetour-schema",
+ "title": "KT 6. ai-trade-decision-service, file by file",
+ "description": "The brain: alerts in, explained decisions and paper trades out.",
+ "steps": [
+  {
+   "file": "ai-trade-decision-service/app/main.py",
+   "line": 34,
+   "title": "main.py",
+   "description": "Two endless loops start here: the stream listener and the entry dispatcher. `recover()` re-queues work interrupted by a crash."
+  },
+  {
+   "file": "ai-trade-decision-service/app/container.py",
+   "line": 67,
+   "title": "container.py",
+   "description": "All wiring. The sample flow and the tests call this same function with a fake broker, AI and clock."
+  },
+  {
+   "file": "ai-trade-decision-service/app/config.py",
+   "line": 107,
+   "title": "config.py",
+   "description": "Every limit has a name here. Never write a limit inside the logic."
+  },
+  {
+   "file": "ai-trade-decision-service/app/market_calendar.py",
+   "line": 53,
+   "title": "market_calendar.py",
+   "description": "Market hours and holidays. `Clock` is injected, so tests can choose the time. Holidays come from `config/nse_holidays.yaml`."
+  },
+  {
+   "file": "ai-trade-decision-service/app/schemas.py",
+   "line": 59,
+   "title": "schemas.py",
+   "description": "The exact shape an AI answer must have. It also accepts small mistakes: 74 becomes 0.74."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/listener.py",
+   "line": 122,
+   "title": "services/listener.py",
+   "description": "Reads the Redis stream, retries messages left pending, and reconnects with growing waits."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/backfill.py",
+   "line": 27,
+   "title": "services/backfill.py",
+   "description": "Safety net: every 15 minutes it asks news-signals over HTTP for anything the stream missed."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/intake.py",
+   "line": 35,
+   "title": "services/intake.py",
+   "description": "Stores every alert, even broken ones, and ignores duplicates by `article_id`."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/evaluator.py",
+   "line": 126,
+   "title": "services/evaluator.py: dispatcher",
+   "description": "Claims waiting stocks, groups news per stock, most urgent first."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/evaluator.py",
+   "line": 241,
+   "title": "services/evaluator.py: retries",
+   "description": "No data? Try again in 3 minutes, at most 5 times, then notify."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/evaluator.py",
+   "line": 365,
+   "title": "services/evaluator.py: money lock",
+   "description": "AI calls run in parallel, but risk check + order run one at a time, so two trades never spend the same rupees."
+  },
+  {
+   "file": "ai-trade-decision-service/app/indicators/snapshot.py",
+   "line": 66,
+   "title": "indicators/snapshot.py",
+   "description": "Shrinks quote + analysis into a small summary for the prompt. `digest.py` next to it counts which signals point up and down; the `ANALYSIS_DISAGREES` risk rule uses that count."
+  },
+  {
+   "file": "ai-trade-decision-service/app/ai/registry.py",
+   "line": 121,
+   "title": "ai/registry.py",
+   "description": "Asks every model at once. A slow or failing model abstains; a rate-limited one rests for a while."
+  },
+  {
+   "file": "ai-trade-decision-service/app/ai/base.py",
+   "line": 120,
+   "title": "ai/base.py",
+   "description": "Finds the JSON in a chatty reply. It only parses, it never executes model text."
+  },
+  {
+   "file": "ai-trade-decision-service/app/ai/providers/openai_compatible.py",
+   "line": 19,
+   "title": "ai/providers/",
+   "description": "One class per API style. A new vendor = one class + one line in `PROVIDER_KINDS`."
+  },
+  {
+   "file": "ai-trade-decision-service/app/ai/consensus.py",
+   "line": 15,
+   "title": "ai/consensus.py",
+   "description": "The voting rules. `decide_product` then picks INTRADAY or DELIVERY; a SELL is always intraday."
+  },
+  {
+   "file": "ai-trade-decision-service/app/risk/rules.py",
+   "line": 16,
+   "title": "risk/rules.py",
+   "description": "A pure function with no I/O: the safest place for the most important rules."
+  },
+  {
+   "file": "ai-trade-decision-service/app/gateways/kite.py",
+   "line": 98,
+   "title": "gateways/kite.py",
+   "description": "Reads are retried. **Orders are never retried**, because after a timeout the broker may already have the order. It is looked up later by its tag."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/execution.py",
+   "line": 33,
+   "title": "services/execution.py",
+   "description": "Opens and closes positions, on paper or for real."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/exits.py",
+   "line": 279,
+   "title": "services/exits.py",
+   "description": "Hard exits work even when indicators are missing: getting out must not wait."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/charges.py",
+   "line": 1,
+   "title": "services/charges.py",
+   "description": "Brokerage, tax and fees per order, then the daily summary."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/journal.py",
+   "line": 1,
+   "title": "services/journal.py",
+   "description": "After the close it replays the day and scores each decision and each AI model."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/pre_open.py",
+   "line": 1,
+   "title": "services/pre_open.py",
+   "description": "09:00: the AI reads overnight news. No orders here."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/runtime_settings.py",
+   "line": 1,
+   "title": "services/runtime_settings.py",
+   "description": "Switches you can change while running, including the kill switch."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/notifications.py",
+   "line": 1,
+   "title": "services/notifications.py",
+   "description": "Saved in the database and logged. Email is still a placeholder."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/locks.py",
+   "line": 1,
+   "title": "services/locks.py, decisions.py, archive.py",
+   "description": "Helpers: one job at a time, save a decision with all votes, move old rows to archive tables."
+  },
+  {
+   "file": "ai-trade-decision-service/app/scheduler.py",
+   "line": 38,
+   "title": "scheduler.py",
+   "description": "All timed jobs, in India time."
+  },
+  {
+   "file": "ai-trade-decision-service/app/models.py",
+   "line": 240,
+   "title": "models.py",
+   "description": "The tables, kept in their own schema `ai_decisions`. Changes need an Alembic migration in `migrations/versions/`."
+  },
+  {
+   "file": "ai-trade-decision-service/app/api/routes.py",
+   "line": 121,
+   "title": "api/routes.py",
+   "description": "What the UI calls: alerts, positions, reports, jobs, and the kill switch."
+  },
+  {
+   "file": "ai-trade-decision-service/tests/test_flow.py",
+   "line": 87,
+   "title": "Tests to read first",
+   "description": "This test is the whole flow in 20 lines. Run from this folder: `.venv\\Scripts\\python -m pytest -q`."
+  }
+ ],
+ "nextTour": "KT 7. trading-bot-ui, file by file"
+}

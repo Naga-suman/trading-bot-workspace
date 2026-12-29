@@ -1,0 +1,103 @@
+{
+ "$schema": "https://aka.ms/codetour-schema",
+ "title": "KT 7. trading-bot-ui, file by file",
+ "description": "The React console and how it reaches the services.",
+ "steps": [
+  {
+   "file": "trading-bot-ui/vite.config.ts",
+   "line": 22,
+   "title": "vite.config.ts: the connection",
+   "description": "The browser only talks to port 5173. `/svc/kite`, `/svc/ai` and `/svc/news` are passed on to 8001, 8090 and 8081, so no CORS setup is needed. There is no route to analysis-service yet."
+  },
+  {
+   "file": "trading-bot-ui/src/main.tsx",
+   "line": 1,
+   "title": "src/main.tsx",
+   "description": "The entry point: it renders `App`."
+  },
+  {
+   "file": "trading-bot-ui/src/App.tsx",
+   "line": 62,
+   "title": "src/App.tsx",
+   "description": "One line per page. `Protected` sends you to the login first."
+  },
+  {
+   "file": "trading-bot-ui/src/lib/http.ts",
+   "line": 80,
+   "title": "src/lib/http.ts",
+   "description": "Adds `X-API-Key` to each request and turns failures into clear kinds: `bad-key`, `kite-session`, `unreachable`..."
+  },
+  {
+   "file": "trading-bot-ui/src/lib/auth.tsx",
+   "line": 73,
+   "title": "src/lib/auth.tsx",
+   "description": "Login with the service key."
+  },
+  {
+   "file": "trading-bot-ui/src/lib/kiteSession.tsx",
+   "line": 71,
+   "title": "src/lib/kiteSession.tsx",
+   "description": "The **Connect Kite** button: get the login URL, go to Zerodha, return to `/kite/callback`, send the token."
+  },
+  {
+   "file": "trading-bot-ui/src/lib/useApi.ts",
+   "line": 15,
+   "title": "src/lib/useApi.ts",
+   "description": "Used by the pages to load data: loading, error, refresh timer, and old replies are ignored."
+  },
+  {
+   "file": "trading-bot-ui/src/api/ai.ts",
+   "line": 228,
+   "title": "src/api/",
+   "description": "One typed function per endpoint. If the backend changes a field, change the type here too."
+  },
+  {
+   "file": "trading-bot-ui/src/pages/OverviewPage.tsx",
+   "line": 83,
+   "title": "pages/OverviewPage.tsx",
+   "description": "Funds, P&L and trades."
+  },
+  {
+   "file": "trading-bot-ui/src/pages/TradeDeskPage.tsx",
+   "line": 60,
+   "title": "pages/TradeDeskPage.tsx",
+   "description": "Manual trading with pre-trade checks. **Careful:** this page can place a real order, even when the bot is in dry run."
+  },
+  {
+   "file": "trading-bot-ui/src/pages/IndicatorsPage.tsx",
+   "line": 38,
+   "title": "pages/IndicatorsPage.tsx",
+   "description": "Scans, using the gateway."
+  },
+  {
+   "file": "trading-bot-ui/src/pages/NewsPage.tsx",
+   "line": 24,
+   "title": "pages/NewsPage.tsx",
+   "description": "Articles, sentiment and trending stories."
+  },
+  {
+   "file": "trading-bot-ui/src/pages/AiDecisionsPage.tsx",
+   "line": 12,
+   "title": "pages/AiDecisionsPage.tsx",
+   "description": "Alerts with each model's vote, positions, jobs and the kill switch."
+  },
+  {
+   "file": "trading-bot-ui/src/pages/AiPerformancePage.tsx",
+   "line": 35,
+   "title": "pages/AiPerformancePage.tsx",
+   "description": "Which models and rules are really right."
+  },
+  {
+   "file": "trading-bot-ui/src/pages/KitePage.tsx",
+   "line": 14,
+   "title": "pages/KitePage.tsx",
+   "description": "Zerodha account: session, funds, holdings, orders."
+  },
+  {
+   "file": "trading-bot-ui/src/components/ui.tsx",
+   "line": 251,
+   "title": "src/components/",
+   "description": "Shared buttons, tables, charts and drawers. Check here before writing a new one."
+  }
+ ]
+}

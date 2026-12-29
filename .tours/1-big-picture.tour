@@ -1,0 +1,57 @@
+{
+ "$schema": "https://aka.ms/codetour-schema",
+ "title": "KT 1. Big picture and how to run it",
+ "description": "Five services, who calls whom, how they start, and an offline sample run.",
+ "steps": [
+  {
+   "file": "run.py",
+   "line": 1,
+   "title": "Welcome",
+   "description": "Hi, and welcome. This project reads Indian business news, asks several AI models whether a stock is worth trading, checks hard risk rules, and (on paper for now) trades through Zerodha.\n\n| Folder | Port | One-line job |\n|---|---|---|\n| `news-signals` | 8081 | news article -> alert |\n| `kite-connect-analysis` | 8001 | the only door to Zerodha |\n| `analysis-service` | 8002 | all technical analysis for the AI service |\n| `ai-trade-decision-service` | 8090 | alert -> decision -> trade -> exit |\n| `trading-bot-ui` | 5173 | web console |\n\n**Tours:** 1 big picture, 2 one news item end to end, then 3-7 one per service. Press **Next**."
+  },
+  {
+   "file": "run.py",
+   "line": 85,
+   "title": "The five services",
+   "description": "`run.py` starts them in this order. Kite is first because others call it. News is last because its AI models need the most memory.\n\nEach Python service has its **own `.venv`** and its own package called `app`, so never mix their terminals."
+  },
+  {
+   "file": "run.py",
+   "line": 43,
+   "title": "One settings file",
+   "description": "Every service reads the single `.env` in this folder. It holds secrets: never commit it, paste it in chat or show it on a shared screen. Each service's `.env.example` lists the names."
+  },
+  {
+   "file": "run.py",
+   "line": 180,
+   "title": "What starting means",
+   "description": "A Python service is `python -m uvicorn app.main:app --port N` run from its own folder. The UI is Vite, which needs Node 20.19+ or 22.12+; `find_node` looks for one."
+  },
+  {
+   "file": "run.py",
+   "line": 243,
+   "title": "Health checks",
+   "description": "Each service answers `/health`. Run `python run.py status` to see this table. Logs are in `logs/<name>.log`."
+  },
+  {
+   "file": "run.py",
+   "line": 267,
+   "title": "The daily Zerodha login",
+   "description": "Zerodha ends the session every morning, so somebody must log in once per trading day. Without it there are no prices, and alerts are given up on after a few retries."
+  },
+  {
+   "file": "ai-trade-decision-service/app/config.py",
+   "line": 108,
+   "title": "The most important setting",
+   "description": "`DRY_RUN=true` means **paper trades**: everything runs, no real order is sent. Do not change it without the team lead's approval."
+  },
+  {
+   "file": "tutorial/sample_flow/run.py",
+   "line": 1,
+   "title": "Try it now, offline",
+   "description": "Open a terminal in VS Code (**Ctrl+`**) and run:\n\n`python tutorial/sample_flow/run.py`\n\nIt pushes one Infosys article through the real code of all four backend services. It never reads `.env` and never calls Zerodha. Outputs are saved in `tutorial/sample_flow/out/`.\n\nNext: the tour **KT 2**."
+  }
+ ],
+ "isPrimary": true,
+ "nextTour": "KT 2. Follow one news item through every service"
+}

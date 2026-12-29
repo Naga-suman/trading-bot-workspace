@@ -1,0 +1,122 @@
+{
+ "$schema": "https://aka.ms/codetour-schema",
+ "title": "KT 3. news-signals, file by file",
+ "description": "A short walk. The folder also has six deeper tours of its own.",
+ "steps": [
+  {
+   "file": "news-signals/README.md",
+   "line": 1,
+   "title": "Goal",
+   "description": "Article in, alert out. This tour shows each file's job. For every detail, open the folder in its own window (`code news-signals`): it has six deeper tours in the CodeTour panel."
+  },
+  {
+   "file": "news-signals/app/main.py",
+   "line": 21,
+   "title": "main.py: start-up",
+   "description": "Builds the container, starts the scheduler, and closes everything at shutdown. All our FastAPI services use this `lifespan` pattern."
+  },
+  {
+   "file": "news-signals/app/container.py",
+   "line": 39,
+   "title": "container.py: wiring",
+   "description": "The only place that decides which class is used. Classes get what they need passed in (**dependency injection**), so tests can pass fakes."
+  },
+  {
+   "file": "news-signals/app/scheduler.py",
+   "line": 30,
+   "title": "scheduler.py: every 5 minutes",
+   "description": "Takes a PostgreSQL advisory lock so two runs never overlap, and records each run in `ingestion_runs`."
+  },
+  {
+   "file": "news-signals/app/ingestion/feeds.py",
+   "line": 1,
+   "title": "ingestion/feeds.py",
+   "description": "Downloads and parses the RSS feeds listed in `config/feeds.yaml`. `http.py` adds retries and limits."
+  },
+  {
+   "file": "news-signals/app/ingestion/google_news.py",
+   "line": 1,
+   "title": "ingestion/google_news.py",
+   "description": "Google News links hide the real address. This finds the publisher's URL; `urls.py` then removes tracking parameters so the same story has one address."
+  },
+  {
+   "file": "news-signals/app/ingestion/extractor.py",
+   "line": 1,
+   "title": "ingestion/extractor.py",
+   "description": "Gets the article text out of the web page."
+  },
+  {
+   "file": "news-signals/app/ingestion/stock_news.py",
+   "line": 1,
+   "title": "ingestion/stock_news.py",
+   "description": "The second job: searches news per company and walks back through history. Historical news never raises alerts."
+  },
+  {
+   "file": "news-signals/app/enrichment/topics.py",
+   "line": 25,
+   "title": "enrichment/topics.py",
+   "description": "Keyword rules from `config/topic_rules.yaml`. Sample -> `EARNINGS`, `IT`."
+  },
+  {
+   "file": "news-signals/app/enrichment/tickers.py",
+   "line": 64,
+   "title": "enrichment/tickers.py",
+   "description": "Read the rules at the top of the file: *a titan of industry* must not match TITAN."
+  },
+  {
+   "file": "news-signals/app/enrichment/sentiment.py",
+   "line": 21,
+   "title": "enrichment/sentiment.py",
+   "description": "Score from -1 (bad) to +1 (good). Two interchangeable models: FinBERT (real) and a word list (light)."
+  },
+  {
+   "file": "news-signals/app/enrichment/signals.py",
+   "line": 41,
+   "title": "enrichment/signals.py",
+   "description": "Event type, urgency, horizon and the alert decision. An optional local LLM (Ollama) can refine urgent items."
+  },
+  {
+   "file": "news-signals/app/enrichment/embeddings.py",
+   "line": 1,
+   "title": "enrichment/embeddings.py",
+   "description": "Turns text into 384 numbers so similar stories are close together."
+  },
+  {
+   "file": "news-signals/app/enrichment/clustering.py",
+   "line": 1,
+   "title": "enrichment/clustering.py",
+   "description": "Joins the same story from several publishers (similarity of at least 0.82) so one event is not traded twice."
+  },
+  {
+   "file": "news-signals/app/repository.py",
+   "line": 1,
+   "title": "repository.py",
+   "description": "All SQL writes. The *upsert* makes it safe to see the same article again."
+  },
+  {
+   "file": "news-signals/app/models.py",
+   "line": 54,
+   "title": "models.py",
+   "description": "The tables: `articles`, `topic_clusters`, `ingestion_runs`, `stock_news_state`."
+  },
+  {
+   "file": "news-signals/app/api/routes.py",
+   "line": 1,
+   "title": "api/routes.py",
+   "description": "What the UI reads: `/articles/latest`, `/clusters/trending`, `/stocks/coverage`, `/health`."
+  },
+  {
+   "file": "news-signals/app/alerts.py",
+   "line": 54,
+   "title": "alerts.py: the exit door",
+   "description": "The alert leaves here. If you change a field in the payload, also change `AlertPayload` in `ai-trade-decision-service/app/schemas.py`."
+  },
+  {
+   "file": "news-signals/tests/test_topics_and_signals.py",
+   "line": 1,
+   "title": "Tests",
+   "description": "From `news-signals`: `.venv\\Scripts\\python -m pytest -q`. Tests that need PostgreSQL are skipped unless `TEST_DATABASE_URL` points at a throw-away database."
+  }
+ ],
+ "nextTour": "KT 4. kite-connect-analysis, file by file"
+}

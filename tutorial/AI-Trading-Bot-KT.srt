@@ -1,0 +1,1375 @@
+1
+00:00:00,000 --> 00:00:01,751
+Hi, and welcome to the team.
+
+2
+00:00:01,751 --> 00:00:05,318
+In this video I will hand over the AI trading bot to you.
+
+3
+00:00:05,318 --> 00:00:08,572
+We will see what each service does, how the services
+
+4
+00:00:08,572 --> 00:00:11,450
+are connected, and what goes in and comes out.
+
+5
+00:00:11,450 --> 00:00:13,452
+You do not need to know trading.
+
+6
+00:00:13,452 --> 00:00:15,579
+I will explain the words as we go.
+
+7
+00:00:16,500 --> 00:00:18,091
+Here is the plan.
+
+8
+00:00:18,091 --> 00:00:20,245
+First, the big picture.
+
+9
+00:00:20,600 --> 00:00:23,910
+Then how to open and run the project in VS Code.
+
+10
+00:00:24,300 --> 00:00:27,950
+Then each service, in the order the data flows through it.
+
+11
+00:00:28,300 --> 00:00:31,577
+We follow one example, a news item about Infosys,
+
+12
+00:00:31,577 --> 00:00:34,320
+all the way from article to closed trade.
+
+13
+00:00:34,700 --> 00:00:39,185
+And at the end, how to debug, how to test, and the safety rules.
+
+14
+00:00:39,185 --> 00:00:43,320
+You can pause at any time, and open the same file yourself.
+
+15
+00:00:44,300 --> 00:00:45,560
+Chapter one.
+
+16
+00:00:45,560 --> 00:00:47,240
+The big picture.
+
+17
+00:00:48,200 --> 00:00:49,866
+This is the whole system.
+
+18
+00:00:49,866 --> 00:00:53,865
+It reads business news, asks several AI models if a stock is
+
+19
+00:00:53,865 --> 00:00:58,198
+worth trading, checks strict risk rules, and then places a trade.
+
+20
+00:00:58,198 --> 00:00:59,864
+Let us follow the arrows.
+
+21
+00:01:00,300 --> 00:01:04,281
+News signals reads news from publisher feeds every five minutes.
+
+22
+00:01:04,281 --> 00:01:09,135
+It finds which company the story is about, and whether it is good or bad news.
+
+23
+00:01:09,500 --> 00:01:13,361
+If the story is important, it writes an alert into a Redis stream.
+
+24
+00:01:13,361 --> 00:01:17,750
+Think of the stream as a to do list that keeps every item until it is read.
+
+25
+00:01:18,100 --> 00:01:21,128
+The AI trade decision service reads that list.
+
+26
+00:01:21,128 --> 00:01:23,235
+This is the brain of the system.
+
+27
+00:01:23,600 --> 00:01:29,106
+To get prices, or to place an order, the brain calls the Kite gateway over HTTP.
+
+28
+00:01:29,106 --> 00:01:33,649
+The gateway is the only service that talks to Zerodha, our broker.
+
+29
+00:01:34,000 --> 00:01:37,370
+The brain then sends the news and the prices to several
+
+30
+00:01:37,370 --> 00:01:40,435
+AI models, at the same time, and each model votes.
+
+31
+00:01:40,800 --> 00:01:44,115
+The gateway also saves price candles in Postgres.
+
+32
+00:01:44,115 --> 00:01:48,785
+The analysis service reads them, and calculates technical indicators.
+
+33
+00:01:48,785 --> 00:01:53,386
+Please note: today, no other service calls the analysis service yet.
+
+34
+00:01:53,386 --> 00:01:56,770
+The brain still uses the gateway's own indicators.
+
+35
+00:01:57,199 --> 00:01:59,906
+Finally the web console, in React.
+
+36
+00:01:59,906 --> 00:02:04,999
+It talks to three services: news, AI decisions, and the gateway.
+
+37
+00:02:05,399 --> 00:02:09,979
+News, decisions and gateway data are all kept in Postgres.
+
+38
+00:02:10,899 --> 00:02:12,374
+Five words you need.
+
+39
+00:02:12,374 --> 00:02:15,174
+A ticker is the short name of a stock.
+
+40
+00:02:15,599 --> 00:02:20,214
+A candle is the open, high, low and close price for one time slot.
+
+41
+00:02:20,599 --> 00:02:23,704
+The stop loss is where we leave to limit the loss.
+
+42
+00:02:23,704 --> 00:02:26,374
+The target is where we leave with a profit.
+
+43
+00:02:26,799 --> 00:02:30,314
+ATR tells us how much the price normally moves.
+
+44
+00:02:30,699 --> 00:02:34,517
+And dry run means everything works as normal, but on paper.
+
+45
+00:02:34,517 --> 00:02:36,328
+The bot sends no real order.
+
+46
+00:02:36,328 --> 00:02:39,046
+Our project is set to dry run, and it must
+
+47
+00:02:39,046 --> 00:02:42,474
+stay that way unless the team lead decides otherwise.
+
+48
+00:02:43,399 --> 00:02:44,574
+Chapter two.
+
+49
+00:02:44,574 --> 00:02:47,019
+Let us run it in VS Code.
+
+50
+00:02:47,999 --> 00:02:50,379
+Open the project folder in VS Code.
+
+51
+00:02:50,379 --> 00:02:54,594
+On the left is the explorer, with one folder for each service.
+
+52
+00:02:54,594 --> 00:02:59,284
+At the root there is one script, called run, which starts everything.
+
+53
+00:02:59,699 --> 00:03:03,362
+Here are the five services, with their folders and ports.
+
+54
+00:03:03,362 --> 00:03:04,969
+They start in this order.
+
+55
+00:03:04,969 --> 00:03:07,604
+Kite is first because the others need it.
+
+56
+00:03:07,604 --> 00:03:10,559
+News is last because it needs the most memory.
+
+57
+00:03:10,999 --> 00:03:15,664
+All settings come from one file, called .env, in the root folder.
+
+58
+00:03:15,664 --> 00:03:17,960
+It holds passwords and API keys.
+
+59
+00:03:17,960 --> 00:03:21,834
+Never commit it, and never show it on a shared screen.
+
+60
+00:03:22,199 --> 00:03:24,837
+And this is how a Python service starts.
+
+61
+00:03:24,837 --> 00:03:27,474
+Uvicorn runs the app from the main file.
+
+62
+00:03:27,474 --> 00:03:30,705
+Every service has its own virtual environment, so
+
+63
+00:03:30,705 --> 00:03:33,144
+always use the Python of that folder.
+
+64
+00:03:34,099 --> 00:03:37,326
+Every trading morning, do four things.
+
+65
+00:03:37,326 --> 00:03:38,939
+Start the services.
+
+66
+00:03:39,299 --> 00:03:41,484
+Sign in to the web console.
+
+67
+00:03:41,899 --> 00:03:42,787
+Connect Kite.
+
+68
+00:03:42,787 --> 00:03:45,314
+Zerodha ends our login every morning.
+
+69
+00:03:45,314 --> 00:03:48,250
+Without it there are no prices, and the bot
+
+70
+00:03:48,250 --> 00:03:51,049
+gives up on an alert after a few retries.
+
+71
+00:03:51,399 --> 00:03:52,941
+Then check the status.
+
+72
+00:03:52,941 --> 00:03:56,864
+If something is wrong, read its file in the logs folder.
+
+73
+00:03:57,799 --> 00:04:00,146
+You do not need any of that to learn.
+
+74
+00:04:00,146 --> 00:04:02,113
+There is an offline sample run.
+
+75
+00:04:02,113 --> 00:04:06,489
+It takes one news item through the code of all four backend services.
+
+76
+00:04:06,899 --> 00:04:07,638
+It is safe.
+
+77
+00:04:07,638 --> 00:04:10,791
+It does not read the real settings, it does not
+
+78
+00:04:10,791 --> 00:04:14,213
+open the real database, and it never calls Zerodha.
+
+79
+00:04:14,213 --> 00:04:16,360
+Only the outside world is faked.
+
+80
+00:04:16,360 --> 00:04:19,849
+The sample outputs in this video come from this run.
+
+81
+00:04:20,799 --> 00:04:21,990
+Chapter three.
+
+82
+00:04:21,990 --> 00:04:23,096
+News signals.
+
+83
+00:04:23,096 --> 00:04:26,754
+An article goes in, and an alert comes out.
+
+84
+00:04:27,699 --> 00:04:30,695
+Start every service by reading its main file.
+
+85
+00:04:30,695 --> 00:04:33,691
+This lifespan function runs once at start up.
+
+86
+00:04:33,691 --> 00:04:38,351
+It builds the objects, starts the scheduler, and cleans up at the end.
+
+87
+00:04:38,351 --> 00:04:41,479
+Our other Python services use the same pattern.
+
+88
+00:04:42,399 --> 00:04:46,988
+The container builds each object, and passes it to the ones that need it.
+
+89
+00:04:46,988 --> 00:04:49,251
+This is called dependency injection.
+
+90
+00:04:49,251 --> 00:04:52,959
+It looks simple, but it is why we can test with fake parts.
+
+91
+00:04:53,899 --> 00:04:56,936
+The pipeline is the heart of this service.
+
+92
+00:04:56,936 --> 00:04:58,598
+Run feeds is one cycle.
+
+93
+00:04:58,598 --> 00:05:00,694
+First it downloads the feeds.
+
+94
+00:05:01,099 --> 00:05:06,508
+Google News links hide the real address, so it finds the publisher's own address.
+
+95
+00:05:06,508 --> 00:05:08,644
+Then it downloads the full text.
+
+96
+00:05:08,999 --> 00:05:14,404
+It skips articles that did not change, so we do not waste time on the AI models.
+
+97
+00:05:14,799 --> 00:05:16,174
+And notice this order.
+
+98
+00:05:16,174 --> 00:05:19,047
+Alerts are sent only after the rows are saved.
+
+99
+00:05:19,047 --> 00:05:23,419
+So we never send an alert about something that is not in the database.
+
+100
+00:05:24,399 --> 00:05:27,425
+How do we know what kind of news it is?
+
+101
+00:05:27,425 --> 00:05:29,055
+With simple patterns.
+
+102
+00:05:29,055 --> 00:05:30,684
+The first match wins.
+
+103
+00:05:30,684 --> 00:05:33,399
+Our Infosys story matches earnings.
+
+104
+00:05:33,799 --> 00:05:36,121
+Urgency is a sum of small points.
+
+105
+00:05:36,121 --> 00:05:39,708
+Breaking words, an open market, fresh news, a known
+
+106
+00:05:39,708 --> 00:05:43,224
+ticker, and strong sentiment all add to the score.
+
+107
+00:05:43,599 --> 00:05:46,768
+And this one line decides if we send an alert.
+
+108
+00:05:46,768 --> 00:05:50,143
+The news is breaking, or the sentiment is strong.
+
+109
+00:05:50,143 --> 00:05:54,069
+It uses the absolute value, so very bad news also counts.
+
+110
+00:05:54,999 --> 00:05:56,400
+Here is our sample.
+
+111
+00:05:56,400 --> 00:05:58,243
+On the left, the article.
+
+112
+00:05:58,243 --> 00:06:01,634
+On the right, the alert that the service made.
+
+113
+00:06:01,999 --> 00:06:04,838
+The word Infosys became the ticker INFY.
+
+114
+00:06:04,838 --> 00:06:06,400
+The event is earnings.
+
+115
+00:06:06,400 --> 00:06:09,522
+Urgency is zero point seven seven eight, and
+
+116
+00:06:09,522 --> 00:06:12,787
+sentiment is plus zero point eight eight nine.
+
+117
+00:06:12,787 --> 00:06:15,767
+The sample uses the small word list model.
+
+118
+00:06:15,767 --> 00:06:17,754
+Our real setup uses FinBERT.
+
+119
+00:06:18,699 --> 00:06:22,899
+This is the exit door, and our first connection between services.
+
+120
+00:06:22,899 --> 00:06:25,742
+XADD writes the alert into the Redis stream.
+
+121
+00:06:25,742 --> 00:06:28,714
+The other side reads it, and then confirms it.
+
+122
+00:06:29,099 --> 00:06:32,102
+The alert is also published for live listeners, but
+
+123
+00:06:32,102 --> 00:06:34,693
+that message is lost if nobody is listening.
+
+124
+00:06:34,693 --> 00:06:37,343
+That is why the trading side uses the stream.
+
+125
+00:06:37,343 --> 00:06:39,698
+If you change a field in this alert, you
+
+126
+00:06:39,698 --> 00:06:42,524
+must also change the schema on the reading side.
+
+127
+00:06:43,499 --> 00:06:44,520
+Chapter four.
+
+128
+00:06:44,520 --> 00:06:45,855
+The Kite gateway.
+
+129
+00:06:45,855 --> 00:06:49,389
+It is the only service that talks to Zerodha.
+
+130
+00:06:50,299 --> 00:06:51,419
+First, security.
+
+131
+00:06:51,419 --> 00:06:56,454
+Requests from our other services must carry our service key in a header.
+
+132
+00:06:56,454 --> 00:07:00,231
+If no key is configured, the service refuses them all.
+
+133
+00:07:00,231 --> 00:07:02,189
+We call that failing closed.
+
+134
+00:07:03,099 --> 00:07:06,024
+Most calls to Zerodha go through this function.
+
+135
+00:07:06,024 --> 00:07:08,949
+Check the login, wait for the rate limiter, run
+
+136
+00:07:08,949 --> 00:07:11,874
+the call in a thread, and translate the errors.
+
+137
+00:07:12,799 --> 00:07:15,593
+Zerodha allows only a few calls per second.
+
+138
+00:07:15,593 --> 00:07:20,074
+Instead of failing, our callers wait here until there is a free slot.
+
+139
+00:07:20,999 --> 00:07:24,475
+Placing an order is the most careful code in the project.
+
+140
+00:07:24,475 --> 00:07:27,584
+The order is saved in our ledger before it is sent.
+
+141
+00:07:27,999 --> 00:07:32,841
+And if saving fails after the order was sent, we do not return an error.
+
+142
+00:07:32,841 --> 00:07:33,110
+Why?
+
+143
+00:07:33,110 --> 00:07:37,414
+Because the caller might try again, and then we would buy twice.
+
+144
+00:07:38,399 --> 00:07:42,139
+During the day, Zerodha sends live prices, called ticks.
+
+145
+00:07:42,139 --> 00:07:45,277
+This class builds one minute candles from them.
+
+146
+00:07:45,277 --> 00:07:50,819
+The highest price becomes the high, the lowest the low, and the last one the close.
+
+147
+00:07:51,799 --> 00:07:57,052
+When a live candle is saved, the gateway also sends a Postgres notify message.
+
+148
+00:07:57,052 --> 00:08:02,169
+That is how the analysis service knows, at once, that a new candle is ready.
+
+149
+00:08:03,099 --> 00:08:04,329
+Here is the sample.
+
+150
+00:08:04,329 --> 00:08:06,206
+Four ticks become one candle.
+
+151
+00:08:06,206 --> 00:08:10,348
+Volume is three thousand five hundred, because Zerodha sends the
+
+152
+00:08:10,348 --> 00:08:13,324
+total for the day, and we take the difference.
+
+153
+00:08:13,699 --> 00:08:17,503
+Then one hundred and three candles go into the scan.
+
+154
+00:08:17,503 --> 00:08:21,380
+RSI is almost sixty, so buyers are a little stronger.
+
+155
+00:08:21,380 --> 00:08:23,794
+ATR is six point six nine rupees.
+
+156
+00:08:23,794 --> 00:08:25,330
+Remember that number.
+
+157
+00:08:25,330 --> 00:08:27,524
+We need it for the risk rules.
+
+158
+00:08:28,499 --> 00:08:29,483
+Chapter five.
+
+159
+00:08:29,483 --> 00:08:31,072
+The analysis service.
+
+160
+00:08:31,072 --> 00:08:36,899
+It only does calculations, so that heavy work does not slow down the gateway.
+
+161
+00:08:37,799 --> 00:08:41,958
+Every technique is one small class that follows this contract.
+
+162
+00:08:41,958 --> 00:08:45,244
+It has an ID, parameters, and a compute function.
+
+163
+00:08:45,599 --> 00:08:47,281
+Compute must be pure.
+
+164
+00:08:47,281 --> 00:08:50,805
+The same input always gives the same output.
+
+165
+00:08:50,805 --> 00:08:53,527
+No database, no network, no clock.
+
+166
+00:08:53,527 --> 00:08:55,689
+That makes it easy to test.
+
+167
+00:08:56,599 --> 00:08:59,170
+Super Trend is a good example to copy.
+
+168
+00:08:59,170 --> 00:09:01,877
+The register line adds it to the system.
+
+169
+00:09:01,877 --> 00:09:04,109
+You do not change any other file.
+
+170
+00:09:05,099 --> 00:09:06,993
+And here is how it gets data.
+
+171
+00:09:06,993 --> 00:09:08,755
+It reads the candle tables.
+
+172
+00:09:08,755 --> 00:09:12,868
+If some days are missing, it asks the gateway to download them.
+
+173
+00:09:12,868 --> 00:09:16,849
+If the gateway is down, it still answers, but with a warning.
+
+174
+00:09:17,799 --> 00:09:20,710
+The sample runs Super Trend on the same candles.
+
+175
+00:09:20,710 --> 00:09:22,894
+Direction one means the trend is up.
+
+176
+00:09:22,894 --> 00:09:25,865
+And its indicators are the same as the gateway's.
+
+177
+00:09:25,865 --> 00:09:29,019
+The plan is that this service replaces the gateway's
+
+178
+00:09:29,019 --> 00:09:31,929
+analysis, but that switch has not been made yet.
+
+179
+00:09:32,899 --> 00:09:33,868
+Chapter six.
+
+180
+00:09:33,868 --> 00:09:34,676
+The brain.
+
+181
+00:09:34,676 --> 00:09:39,439
+This is the most important service, so take your time here.
+
+182
+00:09:40,399 --> 00:09:43,065
+At start up, two endless loops begin.
+
+183
+00:09:43,065 --> 00:09:44,722
+One listens for alerts.
+
+184
+00:09:44,722 --> 00:09:46,812
+The other one evaluates them.
+
+185
+00:09:46,812 --> 00:09:50,774
+And recover picks up any work that a crash interrupted.
+
+186
+00:09:51,699 --> 00:09:53,989
+The listener stores the alert first.
+
+187
+00:09:53,989 --> 00:09:57,043
+Only then does it send the acknowledge to Redis.
+
+188
+00:09:57,043 --> 00:09:59,333
+If the database is down, there is no
+
+189
+00:09:59,333 --> 00:10:02,513
+acknowledge, and the message is tried again later.
+
+190
+00:10:02,513 --> 00:10:04,739
+That is how we avoid losing alerts.
+
+191
+00:10:05,699 --> 00:10:07,774
+Next question: can we trade now?
+
+192
+00:10:07,774 --> 00:10:10,755
+On a trading day, between nine fifteen and two
+
+193
+00:10:10,755 --> 00:10:13,997
+forty five, the stock is pending, which means now.
+
+194
+00:10:13,997 --> 00:10:18,339
+At any other time it is deferred until the next run at nine twenty.
+
+195
+00:10:19,299 --> 00:10:22,075
+This is the one function you must know.
+
+196
+00:10:22,075 --> 00:10:22,716
+Evaluate.
+
+197
+00:10:22,716 --> 00:10:26,559
+First it checks the switches, such as the kill switch.
+
+198
+00:10:26,999 --> 00:10:32,069
+Then it removes repeated news, and checks that we do not already own this stock.
+
+199
+00:10:32,499 --> 00:10:35,350
+Then it gets market data from the gateway.
+
+200
+00:10:35,350 --> 00:10:37,115
+No data means no decision.
+
+201
+00:10:37,115 --> 00:10:39,694
+It will try again three minutes later.
+
+202
+00:10:40,099 --> 00:10:42,954
+It asks all AI models at the same time.
+
+203
+00:10:43,399 --> 00:10:48,284
+And the votes become one decision, which is saved together with every single answer.
+
+204
+00:10:48,699 --> 00:10:49,753
+Last, the trade.
+
+205
+00:10:49,753 --> 00:10:51,268
+Look at the money lock.
+
+206
+00:10:51,268 --> 00:10:54,561
+Stocks are checked in parallel, but the risk check
+
+207
+00:10:54,561 --> 00:10:56,866
+and the order happen one at a time.
+
+208
+00:10:56,866 --> 00:10:59,829
+So two trades can never spend the same money.
+
+209
+00:11:00,799 --> 00:11:03,464
+This is the question we send to the models.
+
+210
+00:11:03,464 --> 00:11:06,624
+It tells them to be careful, to say no trade unless
+
+211
+00:11:06,624 --> 00:11:09,785
+news and price agree, and to answer only with JSON.
+
+212
+00:11:09,785 --> 00:11:12,449
+The dollar names are filled in by our code.
+
+213
+00:11:13,399 --> 00:11:15,558
+Models do not always listen.
+
+214
+00:11:15,558 --> 00:11:18,487
+Some add extra text around the answer.
+
+215
+00:11:18,487 --> 00:11:21,261
+This function finds the JSON inside.
+
+216
+00:11:21,261 --> 00:11:23,034
+It only reads the text.
+
+217
+00:11:23,034 --> 00:11:24,344
+It never runs it.
+
+218
+00:11:25,299 --> 00:11:27,105
+These are the voting rules.
+
+219
+00:11:27,105 --> 00:11:30,783
+At least two valid votes, at least two that agree, more
+
+220
+00:11:30,783 --> 00:11:34,794
+than half, and an average confidence of zero point six five.
+
+221
+00:11:35,199 --> 00:11:37,251
+For the prices we use the median.
+
+222
+00:11:37,251 --> 00:11:41,107
+With three or more votes, one crazy number from one model does
+
+223
+00:11:41,107 --> 00:11:44,464
+not pull the result away, as it would with an average.
+
+224
+00:11:45,399 --> 00:11:49,124
+In our sample, two models say buy and one says no trade.
+
+225
+00:11:49,124 --> 00:11:52,316
+We wrote these replies ourselves for the sample.
+
+226
+00:11:52,316 --> 00:11:53,380
+Look at model B.
+
+227
+00:11:53,380 --> 00:11:58,700
+It added extra text, and it wrote seventy four instead of zero point seven four.
+
+228
+00:11:58,700 --> 00:12:00,429
+Our code understands both.
+
+229
+00:12:00,799 --> 00:12:05,290
+The result is buy, with a confidence of zero point seven seven, a stop
+
+230
+00:12:05,290 --> 00:12:09,844
+loss of fifteen oh two point five, and a target of fifteen twenty five.
+
+231
+00:12:10,799 --> 00:12:13,496
+But the AI does not have the last word.
+
+232
+00:12:13,496 --> 00:12:14,534
+These rules do.
+
+233
+00:12:14,534 --> 00:12:18,613
+This is plain code, with no AI, no database and no network.
+
+234
+00:12:18,613 --> 00:12:23,799
+The rules keep checking even after one has failed, so we see every problem.
+
+235
+00:12:24,199 --> 00:12:27,040
+The most important one is reward to risk.
+
+236
+00:12:27,040 --> 00:12:30,780
+How much can we win, compared to how much can we lose?
+
+237
+00:12:30,780 --> 00:12:33,204
+It must be at least one point five.
+
+238
+00:12:33,599 --> 00:12:35,217
+And here is the quantity.
+
+239
+00:12:35,217 --> 00:12:38,840
+One trade may use at most ten percent of the free money.
+
+240
+00:12:38,840 --> 00:12:41,039
+The AI never chooses the quantity.
+
+241
+00:12:41,999 --> 00:12:44,571
+Here are the results of the sample.
+
+242
+00:12:44,571 --> 00:12:46,114
+All ten rules passed.
+
+243
+00:12:46,499 --> 00:12:48,375
+Let us do the maths together.
+
+244
+00:12:48,375 --> 00:12:52,707
+We can win fourteen point eight rupees, and lose seven point seven.
+
+245
+00:12:52,707 --> 00:12:56,909
+That gives one point nine two, which is more than one point five.
+
+246
+00:12:57,299 --> 00:13:00,473
+Ten percent of one lakh rupees is ten thousand.
+
+247
+00:13:00,473 --> 00:13:04,929
+At fifteen hundred and ten rupees per share, that buys six shares.
+
+248
+00:13:05,899 --> 00:13:07,608
+Now we open the position.
+
+249
+00:13:07,608 --> 00:13:11,912
+The row is written before the order is sent, with a unique tag.
+
+250
+00:13:11,912 --> 00:13:14,849
+So one decision can never place two orders.
+
+251
+00:13:15,199 --> 00:13:17,596
+In dry run, it stops right here.
+
+252
+00:13:17,596 --> 00:13:21,489
+The position is open on paper, and no order is sent.
+
+253
+00:13:22,399 --> 00:13:25,163
+In live mode, the order goes to the gateway.
+
+254
+00:13:25,163 --> 00:13:30,063
+Reading data is tried again after an error, but an order is never tried again.
+
+255
+00:13:30,063 --> 00:13:33,392
+After a time out we do not know if the broker has it.
+
+256
+00:13:33,392 --> 00:13:37,349
+So we mark it as unknown, and look for it later, using the tag.
+
+257
+00:13:38,299 --> 00:13:40,440
+Buying is only half of the work.
+
+258
+00:13:40,440 --> 00:13:44,856
+Every three minutes, the exit manager looks at each open position.
+
+259
+00:13:44,856 --> 00:13:48,938
+The hard rules come first: stop loss, target, closing time at
+
+260
+00:13:48,938 --> 00:13:53,219
+three fifteen for intraday trades, and the maximum holding time.
+
+261
+00:13:53,599 --> 00:13:56,796
+Only if no hard rule applies does it ask the
+
+262
+00:13:56,796 --> 00:14:00,209
+AI panel: hold, exit, or tighten the stop loss.
+
+263
+00:14:01,199 --> 00:14:05,147
+At ten o'clock, we bought six shares of Infosys on paper.
+
+264
+00:14:05,147 --> 00:14:08,194
+MIS means it must be closed on the same day.
+
+265
+00:14:08,599 --> 00:14:13,466
+Thirty three minutes later, the price reached our target, and the bot sold.
+
+266
+00:14:13,466 --> 00:14:16,776
+The profit was ninety four rupees and eighty paise.
+
+267
+00:14:16,776 --> 00:14:20,475
+After charges, it is eighty five rupees and twelve paise.
+
+268
+00:14:20,475 --> 00:14:23,719
+Remember, these prices are made up for the sample.
+
+269
+00:14:24,699 --> 00:14:26,043
+Now a second alert.
+
+270
+00:14:26,043 --> 00:14:29,722
+The AI says buy again, but the target is very close.
+
+271
+00:14:29,722 --> 00:14:34,249
+We could win three point eight rupees, but lose eight point two.
+
+272
+00:14:34,249 --> 00:14:36,229
+So the risk rules reject it.
+
+273
+00:14:36,599 --> 00:14:39,462
+And the journal explains it in plain English.
+
+274
+00:14:39,462 --> 00:14:42,261
+When somebody asks you, why did the bot skip
+
+275
+00:14:42,261 --> 00:14:45,059
+this stock, this is the first place to look.
+
+276
+00:14:45,999 --> 00:14:48,056
+The other jobs are on a timer.
+
+277
+00:14:48,056 --> 00:14:49,839
+Exits every three minutes.
+
+278
+00:14:49,839 --> 00:14:53,335
+A first look at the overnight news at nine o'clock.
+
+279
+00:14:53,335 --> 00:14:53,883
+Charges.
+
+280
+00:14:53,883 --> 00:14:57,654
+And, after the market closes, the journal, which scores
+
+281
+00:14:57,654 --> 00:15:00,944
+each decision against what the price really did.
+
+282
+00:15:01,899 --> 00:15:03,009
+Chapter seven.
+
+283
+00:15:03,009 --> 00:15:06,894
+The web console, written in React and TypeScript.
+
+284
+00:15:07,799 --> 00:15:11,156
+This is how the browser reaches the services.
+
+285
+00:15:11,156 --> 00:15:13,170
+It only talks to port 5173.
+
+286
+00:15:13,170 --> 00:15:18,764
+The dev server passes each request on, by its prefix, to the right service.
+
+287
+00:15:19,699 --> 00:15:21,770
+App has one line for each page.
+
+288
+00:15:21,770 --> 00:15:25,844
+Protected sends you to the login page if you have no key yet.
+
+289
+00:15:26,799 --> 00:15:29,620
+This client adds our key to every request.
+
+290
+00:15:29,620 --> 00:15:33,716
+It also turns errors into clear kinds, so the page knows what
+
+291
+00:15:33,716 --> 00:15:37,879
+to say: wrong key, Kite login missing, or service not running.
+
+292
+00:15:38,799 --> 00:15:39,663
+One warning.
+
+293
+00:15:39,663 --> 00:15:42,684
+The trade desk page is for manual trading.
+
+294
+00:15:42,684 --> 00:15:45,562
+Dry run protects the bot, not this page.
+
+295
+00:15:45,562 --> 00:15:49,374
+An order you confirm here is a real order at Zerodha.
+
+296
+00:15:50,299 --> 00:15:51,411
+Chapter eight.
+
+297
+00:15:51,411 --> 00:15:54,349
+How to work on this project yourself.
+
+298
+00:15:55,299 --> 00:15:57,739
+There are guided tours inside VS Code.
+
+299
+00:15:57,739 --> 00:16:02,489
+Open the project folder, and look for the code tour panel in the explorer.
+
+300
+00:16:02,899 --> 00:16:04,773
+Start with tours one and two.
+
+301
+00:16:04,773 --> 00:16:08,584
+They open the right file at the right line, and explain it.
+
+302
+00:16:08,999 --> 00:16:13,104
+Tours three to seven go through each service, file by file.
+
+303
+00:16:13,499 --> 00:16:17,479
+The news signals folder has six more detailed tours of its own.
+
+304
+00:16:18,399 --> 00:16:20,707
+You can also debug the sample flow.
+
+305
+00:16:20,707 --> 00:16:24,795
+Install the Python debugger extension that VS Code recommends.
+
+306
+00:16:24,795 --> 00:16:27,631
+Put a red breakpoint in a service file that
+
+307
+00:16:27,631 --> 00:16:30,729
+the sample uses, for example in the risk rules.
+
+308
+00:16:31,099 --> 00:16:35,657
+Choose sample flow, one step, press F5, and pick step four.
+
+309
+00:16:35,657 --> 00:16:40,215
+The program stops at your line, and you can see each value.
+
+310
+00:16:40,215 --> 00:16:42,223
+F10 goes to the next line.
+
+311
+00:16:42,223 --> 00:16:44,154
+F11 goes into a function.
+
+312
+00:16:45,099 --> 00:16:47,249
+Tests are the best documentation.
+
+313
+00:16:47,249 --> 00:16:50,635
+This one shows the whole flow in about twenty lines.
+
+314
+00:16:50,635 --> 00:16:54,934
+Three votes go in, and a paper position with ten shares comes out.
+
+315
+00:16:54,934 --> 00:16:57,734
+Run the tests before and after each change.
+
+316
+00:16:58,699 --> 00:17:01,701
+When something goes wrong, go step by step.
+
+317
+00:17:01,701 --> 00:17:07,144
+If there are no trades, check the status, the Kite login, and the kill switch.
+
+318
+00:17:07,499 --> 00:17:12,341
+Data unavailable means that prices, funds or AI models are missing.
+
+319
+00:17:12,341 --> 00:17:14,509
+First check the Zerodha login.
+
+320
+00:17:14,899 --> 00:17:18,569
+No trade, or rejected by risk, is not an error.
+
+321
+00:17:18,569 --> 00:17:20,755
+It is the bot doing its job.
+
+322
+00:17:20,755 --> 00:17:22,004
+Read the reason.
+
+323
+00:17:22,399 --> 00:17:27,059
+If a service is down, read its log, and restart only that service.
+
+324
+00:17:27,999 --> 00:17:30,728
+These are our safety rules.
+
+325
+00:17:30,728 --> 00:17:31,132
+One.
+
+326
+00:17:31,132 --> 00:17:32,849
+Dry run stays on.
+
+327
+00:17:33,199 --> 00:17:33,634
+Two.
+
+328
+00:17:33,634 --> 00:17:36,244
+Secrets stay out of git.
+
+329
+00:17:36,599 --> 00:17:37,139
+Three.
+
+330
+00:17:37,139 --> 00:17:40,284
+Never retry an order automatically.
+
+331
+00:17:40,699 --> 00:17:41,075
+Four.
+
+332
+00:17:41,075 --> 00:17:45,509
+The risk rules are plain code, and the AI never skips them.
+
+333
+00:17:45,899 --> 00:17:46,355
+Five.
+
+334
+00:17:46,355 --> 00:17:50,274
+If you change the alert, change both sides.
+
+335
+00:17:51,199 --> 00:17:53,260
+And here is your first week.
+
+336
+00:17:53,260 --> 00:17:57,454
+Day one, run the sample flow, and do the first two tours.
+
+337
+00:17:57,899 --> 00:18:02,139
+Day two, change the article, and see when the alert stops.
+
+338
+00:18:02,499 --> 00:18:06,839
+Day three, debug step four, and stop inside check trade.
+
+339
+00:18:07,199 --> 00:18:11,819
+Day four, change a target, and predict the result before you run it.
+
+340
+00:18:12,199 --> 00:18:16,244
+Day five, write your first calculator, with a test.
+
+341
+00:18:17,199 --> 00:18:20,404
+If you remember only one sentence, take this one.
+
+342
+00:18:20,404 --> 00:18:23,477
+News becomes an alert, the AI gives an opinion,
+
+343
+00:18:23,477 --> 00:18:26,551
+the rules decide, and the journal explains why.
+
+344
+00:18:26,551 --> 00:18:29,689
+Thank you for watching, and welcome to the team.

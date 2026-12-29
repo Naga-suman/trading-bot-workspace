@@ -1,0 +1,23 @@
+{
+  "type": "news_signal",
+  "article_id": 42,
+  "cluster_id": "9f1c0000-0000-4000-8000-000000000042",
+  "is_first_report": true,
+  "is_breaking": true,
+  "event_type": "EARNINGS",
+  "urgency_score": 0.778,
+  "impact_horizon": "INTRADAY",
+  "tickers": [
+    "INFY"
+  ],
+  "topics": [
+    "EARNINGS",
+    "IT"
+  ],
+  "sentiment_score": 0.889,
+  "published_at": "2026-12-14T04:20:00+00:00",
+  "ingested_at": "2026-12-14T04:24:00+00:00",
+  "title": "Infosys Q3 net profit jumps 18%, beats estimates on strong deal wins",
+  "source_name": "moneycontrol",
+  "url": "https://www.moneycontrol.com/news/business/infosys-q3-sample.html"
+}

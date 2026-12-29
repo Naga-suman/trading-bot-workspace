@@ -1,0 +1,110 @@
+{
+ "$schema": "https://aka.ms/codetour-schema",
+ "title": "KT 2. Follow one news item through every service",
+ "description": "The whole flow in order, with the sample values at each stop. Run the sample flow first.",
+ "steps": [
+  {
+   "file": "tutorial/sample_flow/step1_news.py",
+   "line": 22,
+   "title": "Input: an article",
+   "description": "*Infosys Q3 net profit jumps 18%...* published Monday 09:50 IST. We will follow it to a closed trade."
+  },
+  {
+   "file": "news-signals/app/pipeline.py",
+   "line": 200,
+   "title": "1. news-signals runs its pipeline",
+   "description": "Every 5 minutes: download feeds -> real URL -> full text -> tags -> sentiment -> save -> alert."
+  },
+  {
+   "file": "news-signals/app/enrichment/tickers.py",
+   "line": 205,
+   "title": "2. Which stock?",
+   "description": "The text *Infosys* becomes `['INFY']`."
+  },
+  {
+   "file": "news-signals/app/enrichment/signals.py",
+   "line": 119,
+   "title": "3. How urgent?",
+   "description": "For the sample: `EARNINGS`, `is_breaking: true`, `urgency_score: 0.778`, horizon `INTRADAY`. Sentiment was 0.889 (from the word-list model; production uses FinBERT)."
+  },
+  {
+   "file": "news-signals/app/enrichment/signals.py",
+   "line": 249,
+   "title": "4. Alert or not?",
+   "description": "Alert when the news is breaking **or** the absolute sentiment is at least 0.70. Bad news counts too."
+  },
+  {
+   "file": "news-signals/app/alerts.py",
+   "line": 74,
+   "title": "5. Connection: Redis",
+   "description": "`XADD` writes to a Redis **Stream**, which keeps the message until it is read. `PUBLISH` is fire-and-forget for live listeners. The trading side uses the stream."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/listener.py",
+   "line": 54,
+   "title": "6. The AI service receives it",
+   "description": "Store first, then `XACK`. If the database write fails there is no ACK, so Redis delivers it again. That is how no alert is lost."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/intake.py",
+   "line": 51,
+   "title": "7. Now or later?",
+   "description": "Trading day between 09:15 and 14:45 -> `PENDING` (evaluate now). Otherwise -> `DEFERRED` until 09:20 next session. The sample arrives at 10:00, so `PENDING`."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/evaluator.py",
+   "line": 269,
+   "title": "8. The main function",
+   "description": "If you read only one function in this repo, read this one. Order: switches -> filters -> market data -> AI votes -> consensus -> product -> risk -> order."
+  },
+  {
+   "file": "ai-trade-decision-service/app/gateways/analysis.py",
+   "line": 186,
+   "title": "9. Connection: HTTP to analysis-service",
+   "description": "All analysis calls for the stock start **at the same time** (port 8002, `X-API-Key` header), together with the quote from the gateway. A failed required call stops everything; a failed extra is left out."
+  },
+  {
+   "file": "analysis-service/app/engine/analyze.py",
+   "line": 89,
+   "title": "10. analysis-service calculates",
+   "description": "Candles in, indicators, patterns and trend signals out. Sample: RSI 59.9, ATR 6.69, VWAP 1508.44, *Bullish Engulfing*; 7 of 8 directional signals point up."
+  },
+  {
+   "file": "ai-trade-decision-service/app/prompts/entry_v2.md",
+   "line": 1,
+   "title": "11. The question to the AI",
+   "description": "This is the prompt. The `$` names are filled with the news and the market data. See a filled one in `tutorial/sample_flow/out/4_prompt.txt`."
+  },
+  {
+   "file": "ai-trade-decision-service/app/ai/consensus.py",
+   "line": 79,
+   "title": "12. Votes become one answer",
+   "description": "Sample: BUY, BUY, NO_TRADE -> **BUY**, confidence (0.80 + 0.74) / 2 = 0.77, stop loss and target are medians: 1502.5 and 1525."
+  },
+  {
+   "file": "ai-trade-decision-service/app/risk/rules.py",
+   "line": 69,
+   "title": "13. The AI does not have the last word",
+   "description": "All rules run and the first failure is the reason. Sample reward:risk = (1525 - 1510.2) / (1510.2 - 1502.5) = **1.92**, above the needed 1.5.\n\nMoney: 10% of Rs 1,00,000 = Rs 10,000 -> floor(10000 / 1510.2) = **6 shares**."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/execution.py",
+   "line": 118,
+   "title": "14. The trade",
+   "description": "The position row is saved **before** any order is sent, with a unique tag (`aitd1`), so one decision can never order twice. In dry run it stops there: ticker status `DRY_RUN`."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/exits.py",
+   "line": 205,
+   "title": "15. Every 3 minutes: stay or leave?",
+   "description": "Hard rules first (stop loss, target, 15:15 square-off, time limit), then the AI. Sample: price 1526 is past the target -> closed, gross +94.80, charges 9.68, net **+85.12**."
+  },
+  {
+   "file": "ai-trade-decision-service/app/services/journal.py",
+   "line": 1,
+   "title": "16. Why did it do that?",
+   "description": "Every decision is explained in `trade_journal` or `exit_journal`. Second sample alert: `REWARD_RISK_TOO_LOW was 0.46, needed >= 1.5`. Start here when someone asks *why did the bot skip this stock?*"
+  }
+ ],
+ "nextTour": "KT 3. news-signals, file by file"
+}

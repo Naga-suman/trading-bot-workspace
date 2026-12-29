@@ -1,0 +1,152 @@
+{
+ "$schema": "https://aka.ms/codetour-schema",
+ "title": "KT 4. kite-connect-analysis, file by file",
+ "description": "The only service that talks to Zerodha: login, orders, prices, ledger and the candle store.",
+ "steps": [
+  {
+   "file": "kite-connect-analysis/app/main.py",
+   "line": 30,
+   "title": "main.py",
+   "description": "Starts the market-data supervisor. Below it, error handlers turn our exceptions into clean JSON errors."
+  },
+  {
+   "file": "kite-connect-analysis/app/core/config.py",
+   "line": 21,
+   "title": "core/config.py",
+   "description": "Typed settings from `../.env`. pydantic stops the app if a value has the wrong type."
+  },
+  {
+   "file": "kite-connect-analysis/app/core/exceptions.py",
+   "line": 10,
+   "title": "core/exceptions.py",
+   "description": "One error family, each with an HTTP status. Raise these; do not return error strings."
+  },
+  {
+   "file": "kite-connect-analysis/app/core/schemas.py",
+   "line": 108,
+   "title": "core/schemas.py",
+   "description": "The request and response shapes. Bad input gets a 422 before our code runs."
+  },
+  {
+   "file": "kite-connect-analysis/app/core/rate_limiter.py",
+   "line": 51,
+   "title": "core/rate_limiter.py",
+   "description": "Zerodha allows few calls per second (3 historical, 10 orders). Callers wait here instead of being refused."
+  },
+  {
+   "file": "kite-connect-analysis/app/api/deps.py",
+   "line": 23,
+   "title": "api/deps.py: security",
+   "description": "Checks `X-API-Key`. It **fails closed**: with no key configured, every request is refused. `compare_digest` avoids timing attacks."
+  },
+  {
+   "file": "kite-connect-analysis/app/api/v1/router.py",
+   "line": 31,
+   "title": "api/v1/router.py",
+   "description": "All routes get the key check in one place. The WebSocket and Kite's postback check in their own way."
+  },
+  {
+   "file": "kite-connect-analysis/app/api/kite_callback.py",
+   "line": 49,
+   "title": "api/kite_callback.py",
+   "description": "One of the ways to finish the login. The UI's `/kite/callback` page is the other; which one runs depends on the Redirect URL in Zerodha's developer console."
+  },
+  {
+   "file": "kite-connect-analysis/app/services/kite_service.py",
+   "line": 192,
+   "title": "kite_service.py: login",
+   "description": "Swaps the one-time request token for today's access token, kept in memory. A restart means logging in again."
+  },
+  {
+   "file": "kite-connect-analysis/app/services/kite_service.py",
+   "line": 161,
+   "title": "kite_service.py: every call",
+   "description": "Check login -> wait for the rate limiter -> run the blocking Zerodha SDK in a thread -> translate errors."
+  },
+  {
+   "file": "kite-connect-analysis/app/api/v1/orders.py",
+   "line": 32,
+   "title": "api/v1/orders.py",
+   "description": "Careful code: save to the ledger, send, then mark. If saving *after* sending fails it must not return an error, or the caller might order twice."
+  },
+  {
+   "file": "kite-connect-analysis/app/services/ledger_service.py",
+   "line": 1,
+   "title": "services/ledger_service.py",
+   "description": "Our own record of every order, kept in sync with Zerodha's order book."
+  },
+  {
+   "file": "kite-connect-analysis/app/services/pnl.py",
+   "line": 82,
+   "title": "services/pnl.py",
+   "description": "First in, first out profit matching. A pure function: no database, easy to test."
+  },
+  {
+   "file": "kite-connect-analysis/app/services/instrument_service.py",
+   "line": 75,
+   "title": "services/instrument_service.py",
+   "description": "Maps `INFY` to Zerodha's number `408065`."
+  },
+  {
+   "file": "kite-connect-analysis/app/marketdata/supervisor.py",
+   "line": 138,
+   "title": "marketdata/supervisor.py",
+   "description": "Wakes every 20 seconds: should the live feed run? Is history missing? After 15:45 it replaces today's live candles with Zerodha's official ones."
+  },
+  {
+   "file": "kite-connect-analysis/app/marketdata/feed.py",
+   "line": 184,
+   "title": "marketdata/feed.py",
+   "description": "Live prices arrive on another thread and are handed to the event loop safely."
+  },
+  {
+   "file": "kite-connect-analysis/app/marketdata/bars.py",
+   "line": 60,
+   "title": "marketdata/bars.py",
+   "description": "Ticks -> 1-minute candle. Sample: 4 ticks -> open 1509, high 1511.5, low 1508.4, close 1510.2, volume 3500."
+  },
+  {
+   "file": "kite-connect-analysis/app/marketdata/store.py",
+   "line": 127,
+   "title": "marketdata/store.py: a connection",
+   "description": "Saves candles and sends PostgreSQL `NOTIFY candles_1m`. analysis-service listens to it."
+  },
+  {
+   "file": "kite-connect-analysis/app/marketdata/backfill.py",
+   "line": 139,
+   "title": "marketdata/backfill.py",
+   "description": "A queue in the database that downloads missing history, highest priority first."
+  },
+  {
+   "file": "kite-connect-analysis/app/analysis/indicators.py",
+   "line": 133,
+   "title": "analysis/",
+   "description": "RSI, MACD, ATR, VWAP and the pattern finders. Only the UI still uses this; the AI service uses `analysis-service`."
+  },
+  {
+   "file": "kite-connect-analysis/app/services/analysis_service.py",
+   "line": 96,
+   "title": "services/analysis_service.py",
+   "description": "If one analyzer has too little data it is skipped; the others still answer."
+  },
+  {
+   "file": "kite-connect-analysis/app/db/models.py",
+   "line": 90,
+   "title": "db/models.py",
+   "description": "Tables for orders, trades, charges and candles."
+  },
+  {
+   "file": "kite-connect-analysis/db/migration/V1__create_ledger_tables.sql",
+   "line": 40,
+   "title": "db/migration/",
+   "description": "This service's tables are created by **Flyway** SQL files. Never edit an applied file; add `V3__...sql`. (The other two database services use Alembic.)"
+  },
+  {
+   "file": "kite-connect-analysis/tests/conftest.py",
+   "line": 18,
+   "title": "Tests",
+   "description": "Each test gets its own SQLite file and never reads the real `.env`."
+  }
+ ],
+ "nextTour": "KT 5. analysis-service, file by file"
+}

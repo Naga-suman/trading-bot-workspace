@@ -1,0 +1,35 @@
+{
+  // Debug the offline sample flow: set a breakpoint in any service file, pick a step, press F5.
+  // Needs the "Python Debugger" extension (see extensions.json). Never touches the real database, Redis or Zerodha.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Sample flow: all 4 steps",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tutorial/sample_flow/run.py",
+      "python": "${workspaceFolder}/ai-trade-decision-service/.venv/Scripts/python.exe",
+      "console": "integratedTerminal",
+      "subProcess": true
+    },
+    {
+      "name": "Sample flow: one step",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tutorial/sample_flow/run.py",
+      "args": ["${input:step}"],
+      "python": "${workspaceFolder}/ai-trade-decision-service/.venv/Scripts/python.exe",
+      "console": "integratedTerminal",
+      "subProcess": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "step",
+      "type": "pickString",
+      "description": "1 = news-signals, 2 = Kite gateway, 3 = analysis-service, 4 = AI decisions (run all 4 steps once first)",
+      "options": ["1", "2", "3", "4"],
+      "default": "4"
+    }
+  ]
+}

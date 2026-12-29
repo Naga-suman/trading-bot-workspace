@@ -1,0 +1,104 @@
+{
+ "$schema": "https://aka.ms/codetour-schema",
+ "title": "KT 5. analysis-service, file by file",
+ "description": "Pluggable technical analysis over the shared candle tables.",
+ "steps": [
+  {
+   "file": "analysis-service/README.md",
+   "line": 1,
+   "title": "Who uses it",
+   "description": "The **AI service** gets all its analysis here, on port 8002. The UI still uses the gateway's `/analysis` routes, which give the same scan (the sample flow shows equal indicators)."
+  },
+  {
+   "file": "analysis-service/app/main.py",
+   "line": 38,
+   "title": "main.py",
+   "description": "Wiring: reader -> history -> executor -> analysis -> live engine."
+  },
+  {
+   "file": "analysis-service/app/api/routes.py",
+   "line": 42,
+   "title": "api/routes.py",
+   "description": "`POST /api/v1/analyze` runs the calculators you choose. The routes are thin; the work is in `engine/`."
+  },
+  {
+   "file": "analysis-service/app/engine/analyze.py",
+   "line": 89,
+   "title": "engine/analyze.py",
+   "description": "Find the instrument -> work out the extra *warm-up* bars -> load history -> run the calculators."
+  },
+  {
+   "file": "analysis-service/app/data/history.py",
+   "line": 109,
+   "title": "data/history.py: a connection",
+   "description": "Missing days? It asks the gateway (`POST /market-data/backfill`). If the gateway is down, it still answers and says so in `warnings`."
+  },
+  {
+   "file": "analysis-service/app/data/candles.py",
+   "line": 34,
+   "title": "data/candles.py",
+   "description": "Read-only access to the gateway's candle tables."
+  },
+  {
+   "file": "analysis-service/app/data/resample.py",
+   "line": 23,
+   "title": "data/resample.py",
+   "description": "Builds 5, 15 or 60-minute bars from 1-minute candles, aligned to the 09:15 open."
+  },
+  {
+   "file": "analysis-service/app/calculators/base.py",
+   "line": 41,
+   "title": "calculators/base.py: the contract",
+   "description": "Every technique is one class with `id`, `Params` and `compute`. It must be **pure**: same input, same output, no I/O, no clock."
+  },
+  {
+   "file": "analysis-service/app/calculators/registry.py",
+   "line": 29,
+   "title": "calculators/registry.py",
+   "description": "The `@register` decorator adds a class to the list. New files in `builtin/` are found automatically."
+  },
+  {
+   "file": "analysis-service/app/calculators/builtin/trend.py",
+   "line": 41,
+   "title": "builtin/trend.py: a full example",
+   "description": "SuperTrend. Sample output: value 1488.83, direction 1 (up trend)."
+  },
+  {
+   "file": "analysis-service/app/calculators/builtin/ch10_oscillators.py",
+   "line": 1,
+   "title": "builtin/ch01 to chC",
+   "description": "The rest follow the chapters of Murphy's book: trend (ch04), reversal patterns (ch05), volume (ch07), moving averages (ch09), oscillators (ch10), candlesticks (ch12), checklist (ch19) and more. Files starting with `_` are shared helpers. All 50 calculators follow the same contract."
+  },
+  {
+   "file": "analysis-service/app/engine/executor.py",
+   "line": 25,
+   "title": "engine/executor.py",
+   "description": "One failing calculator returns an `error`; the others still work. It can also use several processes."
+  },
+  {
+   "file": "analysis-service/app/engine/live.py",
+   "line": 93,
+   "title": "engine/live.py",
+   "description": "LISTENs for new candles and pushes results to WebSocket clients when a bar closes."
+  },
+  {
+   "file": "analysis-service/app/engine/futures.py",
+   "line": 51,
+   "title": "engine/futures.py",
+   "description": "Joins several futures contracts into one series."
+  },
+  {
+   "file": "analysis-service/app/timeframes.py",
+   "line": 67,
+   "title": "timeframes.py",
+   "description": "Interval and session arithmetic in one place."
+  },
+  {
+   "file": "analysis-service/tests/test_calculators.py",
+   "line": 1,
+   "title": "Good first task",
+   "description": "Add the `Momentum` calculator from the README to a new file in `builtin/`, write a test, and run `.venv\\Scripts\\python -m pytest -q` in `analysis-service`."
+  }
+ ],
+ "nextTour": "KT 6. ai-trade-decision-service, file by file"
+}

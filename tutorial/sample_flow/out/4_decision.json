@@ -1,0 +1,116 @@
+{
+  "consensus": {
+    "action": "BUY",
+    "reason": "MAJORITY",
+    "valid_votes": 3,
+    "total_votes": 3,
+    "tally": {
+      "BUY": 2,
+      "NO_TRADE": 1
+    },
+    "agreeing": [
+      "sample/model-a",
+      "sample/model-b"
+    ],
+    "confidence": 0.77,
+    "stop_loss": 1502.5,
+    "target": 1525.0,
+    "time_horizon_minutes": 90,
+    "product_votes": {
+      "INTRADAY": 2
+    }
+  },
+  "checks": [
+    {
+      "rule": "MAX_OPEN_POSITIONS",
+      "passed": true,
+      "value": 0,
+      "required": "< 10"
+    },
+    {
+      "rule": "DAILY_LOSS_LIMIT",
+      "passed": true,
+      "value": 0.0,
+      "required": "> -2000.0"
+    },
+    {
+      "rule": "MISSING_PRICE_LEVELS",
+      "passed": true,
+      "value": {
+        "stop_loss": 1502.5,
+        "target": 1525.0
+      },
+      "required": "both set"
+    },
+    {
+      "rule": "STOP_LOSS_WRONG_SIDE",
+      "passed": true,
+      "value": 1502.5,
+      "required": "< ltp 1510.2"
+    },
+    {
+      "rule": "TARGET_ALREADY_PASSED",
+      "passed": true,
+      "value": 1525.0,
+      "required": "> ltp 1510.2"
+    },
+    {
+      "rule": "REWARD_RISK_TOO_LOW",
+      "passed": true,
+      "value": 1.92,
+      "required": ">= 1.5"
+    },
+    {
+      "rule": "STOP_LOSS_TOO_TIGHT_FOR_ATR",
+      "passed": true,
+      "value": 1.15,
+      "required": ">= 0.5 x ATR"
+    },
+    {
+      "rule": "STOP_LOSS_TOO_WIDE_FOR_ATR",
+      "passed": true,
+      "value": 1.15,
+      "required": "<= 3.0 x ATR"
+    },
+    {
+      "rule": "ANALYSIS_DISAGREES",
+      "passed": true,
+      "value": 0.88,
+      "required": ">= 0.5"
+    },
+    {
+      "rule": "INSUFFICIENT_FUNDS",
+      "passed": true,
+      "value": 100000.0,
+      "required": ">= ltp 1510.2"
+    },
+    {
+      "rule": "PRICE_ABOVE_TRADE_BUDGET",
+      "passed": true,
+      "value": 10000.0,
+      "required": ">= ltp 1510.2"
+    }
+  ],
+  "opened": {
+    "side": "BUY",
+    "symbol": "INFY",
+    "quantity": 6,
+    "product": "MIS",
+    "entry_price": 1510.2,
+    "stop_loss": 1502.5,
+    "target": 1525.0,
+    "status": "OPEN",
+    "is_paper": true,
+    "entry_tag": "aitd1"
+  },
+  "closed": {
+    "status": "CLOSED",
+    "exit_reason": "TARGET",
+    "exit_price": 1526.0,
+    "gross_pnl": 94.8,
+    "charges": 9.68,
+    "net_pnl": 85.12
+  },
+  "rejected": "INFY: REJECTED_RISK (REWARD_RISK_TOO_LOW)",
+  "journal": "REJECTED at RISK: REWARD_RISK_TOO_LOW. REWARD_RISK_TOO_LOW was 0.46, needed >= 1.5. AI: 3/3 valid, BUY 2 / SELL 0 / NO_TRADE 1, news invalid 0, panel BUY (MAJORITY, conf 0.8). Proposed BUY SL 1502.0 / target 1514.0."
+}
