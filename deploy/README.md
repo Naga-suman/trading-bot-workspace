@@ -83,6 +83,56 @@ http://<server-ip>/kite/callback
 
 Kite access tokens expire every morning, so log in from the UI each trading day.
 
+## Access
+
+### UI and services
+
+Everything is reached through the UI's address. nginx forwards `/svc/<name>/...` to the
+service, so the services themselves stay off the internet.
+
+| What | URL |
+|---|---|
+| UI | http://194.163.190.222/ |
+| kite-connect-analysis | http://194.163.190.222/svc/kite/docs |
+| analysis-service | http://194.163.190.222/svc/analysis/docs |
+| ai-trade-decision-service | http://194.163.190.222/svc/ai/docs |
+| news-signals | http://194.163.190.222/svc/news/docs |
+| logging-service | http://194.163.190.222/svc/logs/docs |
+
+`/svc/<name>/health` answers without a key. Endpoints that need one take the
+`X-API-Key: <SERVICE_API_KEY>` header; in the docs page, use **Authorize**.
+
+### Database access
+
+Postgres listens only on the server's loopback (`127.0.0.1:5432`), so it is reached
+through SSH, with the same key used to log in.
+
+| Setting | Value |
+|---|---|
+| Host / port | `localhost` / `5432` (as seen from the server) |
+| Database | `trading` |
+| User | `trading` |
+| Password | `POSTGRES_PASSWORD` in `/opt/trading-bot/deploy/.env` on the server |
+| SSL | off (the SSH tunnel encrypts the connection) |
+
+Read the password on the server: `grep ^POSTGRES_PASSWORD= /opt/trading-bot/deploy/.env`
+
+**DBeaver / pgAdmin / DataGrip**: create a PostgreSQL connection with the values above,
+and on its **SSH** tab: host `194.163.190.222`, port `22`, user `root`, authentication
+*public key*, key file `C:\Users\Naga\.ssh\contabo`.
+
+**Any other tool**: open a tunnel in a terminal and leave it running,
+
+```powershell
+ssh -i $HOME\.ssh\contabo -N -L 15432:127.0.0.1:5432 root@194.163.190.222
+```
+
+then connect to `localhost:15432` (15432, so it can't clash with a Postgres on your PC):
+`postgresql://trading:<password>@localhost:15432/trading`.
+
+Tables by owner: `public` holds kite-connect-analysis (Flyway) and news-signals (Alembic)
+tables; ai-trade-decision-service uses schema `ai_decisions` and logging-service `activity`.
+
 ## Everyday commands
 
 Run these in `/opt/trading-bot/deploy`:

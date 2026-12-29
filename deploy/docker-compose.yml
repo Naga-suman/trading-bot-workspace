@@ -50,10 +50,10 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backups:/backups
-    # Not published. To reach it from your PC: ssh -L 5432:localhost:5432 and
-    # uncomment the next two lines (bound to the server's loopback only).
-    # ports:
-    #   - "127.0.0.1:5432:5432"
+    # Bound to the server's loopback only: not reachable from the internet.
+    # From a PC, connect through an SSH tunnel (see README.md, "Database access").
+    ports:
+      - "127.0.0.1:5432:5432"
     shm_size: 256mb
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
