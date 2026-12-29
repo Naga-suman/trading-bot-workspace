@@ -35,7 +35,7 @@ If the repos are private, `git` asks for a username and a GitHub token
 on these repos). `git config --global credential.helper store` keeps it.
 
 ```bash
-git clone <URL of this workspace repo> /opt/trading-bot
+git clone https://github.com/Naga-suman/trading-bot-workspace.git /opt/trading-bot
 cd /opt/trading-bot/deploy
 ```
 
