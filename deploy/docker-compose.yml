@@ -30,6 +30,10 @@ x-server-env: &server-env
   DB_SSL_MODE: disable
   DB_SSL_ROOT_CERT: ""
   DB_USE_PGBOUNCER: "false"
+  # The PC's .env sizes pools for Supabase's small connection limit (2 + 3). The server's
+  # own Postgres allows 100 connections: about 70 in all with kite's larger pool below.
+  DB_POOL_SIZE: "5"
+  DB_MAX_OVERFLOW: "5"
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-trading}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-trading}
   REDIS_URL: redis://redis:6379/0
   KITE_API_URL: http://kite:8001
@@ -103,7 +107,12 @@ services:
     <<: *service
     build: ../kite-connect-analysis
     image: trading-bot/kite:latest
-    environment: *server-env
+    environment:
+      <<: *server-env
+      # Each history download that analysis waits on (?wait=60) holds a connection, and a
+      # NIFTY 50 breadth check starts about 50 of them at once.
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "20"
     depends_on:
       flyway: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
