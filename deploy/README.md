@@ -148,14 +148,16 @@ tables; ai-trade-decision-service uses schema `ai_decisions` and logging-service
 ```
 
 Each run ranks the NIFTY 500 by their indicators (the Analysis page's Market scan) and
-sends the top 10 bullish stocks to the AI panel, the way its "Send to AI" button does.
-A stock is sent at most once a day, so a run only sends newcomers to the top 10. It runs
+sends the strong setups to the AI panel: up to 10 "Strong bullish" stocks for a BUY and
+up to 10 "Strong bearish" ones for an intraday SELL (short first, bought back the same
+day by the stop-loss, the target, an AI exit or the 15:15 square-off). A stock is sent
+at most once a day, so a run only sends setups that are new today. It runs
 only while the AI bot opens new positions (09:15-14:45 IST, trading days, by the AI
 service's own calendar) and never twice at once. A run takes about 5 minutes.
 
 - Log: `tail -f /var/log/market-scan.log`
 - Run one now, scan only: `docker compose run --rm -e SCAN_SEND=false scanner`
-- Settings in `.env`: `SCAN_INDEX=nifty50` (default `nifty500`), `SCAN_TOP_N=5` (default 10)
+- Settings in `.env`: `SCAN_INDEX=nifty50` (default `nifty500`), `SCAN_TOP_N=5` (default 10, each way)
 - Pause it: comment out the crontab line (`crontab -e`). The UI kill switch stops the
   bot from entering any trade, scanned or not.
 
