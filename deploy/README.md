@@ -139,6 +139,26 @@ then connect to `localhost:15432` (15432, so it can't clash with a Postgres on y
 Tables by owner: `public` holds kite-connect-analysis (Flyway) and news-signals (Alembic)
 tables; ai-trade-decision-service uses schema `ai_decisions` and logging-service `activity`.
 
+## Scheduled market scan
+
+`market-scan.sh` runs from root's crontab every 10 minutes on weekdays:
+
+```
+*/10 9-14 * * 1-5  /opt/trading-bot/deploy/market-scan.sh >> /var/log/market-scan.log 2>&1
+```
+
+Each run ranks the NIFTY 500 by their indicators (the Analysis page's Market scan) and
+sends the top 10 bullish stocks to the AI panel, the way its "Send to AI" button does.
+A stock is sent at most once a day, so a run only sends newcomers to the top 10. It runs
+only while the AI bot opens new positions (09:15-14:45 IST, trading days, by the AI
+service's own calendar) and never twice at once. A run takes about 5 minutes.
+
+- Log: `tail -f /var/log/market-scan.log`
+- Run one now, scan only: `docker compose run --rm -e SCAN_SEND=false scanner`
+- Settings in `.env`: `SCAN_INDEX=nifty50` (default `nifty500`), `SCAN_TOP_N=5` (default 10)
+- Pause it: comment out the crontab line (`crontab -e`). The UI kill switch stops the
+  bot from entering any trade, scanned or not.
+
 ## Everyday commands
 
 Run these in `/opt/trading-bot/deploy`:

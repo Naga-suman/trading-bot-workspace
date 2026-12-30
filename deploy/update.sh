@@ -39,5 +39,6 @@ grep -q '^POSTGRES_PASSWORD=.' "$DEPLOY_DIR/.env" || { echo "Set POSTGRES_PASSWO
 
 cd "$DEPLOY_DIR"
 docker compose up -d --build --remove-orphans
+docker compose --profile jobs build scanner   # the scheduled market scan (market-scan.sh)
 docker image prune -f >/dev/null
 docker compose ps

@@ -172,6 +172,23 @@ services:
       - logs
     restart: unless-stopped
 
+  # Scheduled market scan (not a long-running service): ranks NIFTY 500 by indicators
+  # and sends the best bullish stocks to the AI panel, each at most once a day.
+  # Run by deploy/market-scan.sh from cron; the "jobs" profile keeps `up` from starting it.
+  scanner:
+    <<: *service
+    build: { context: ../trading-bot-ui, target: scanner }
+    image: trading-bot/scanner:latest
+    environment:
+      <<: *server-env
+      SCAN_INDEX: ${SCAN_INDEX:-nifty500}
+      SCAN_TOP_N: ${SCAN_TOP_N:-10}
+    volumes:
+      - scanner-state:/state
+    restart: "no"
+    profiles: ["jobs"]
+
 volumes:
+  scanner-state:
   pgdata:
   redisdata:
