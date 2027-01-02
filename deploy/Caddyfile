@@ -1,0 +1,16 @@
+# HTTPS in front of the website. Certificates are fetched and renewed automatically.
+{
+	# Browsers send no server name when they connect to a bare IP address.
+	default_sni {$PUBLIC_HOST}
+}
+
+# Port 80 redirects here on its own.
+{$PUBLIC_HOST} {
+	tls {
+		issuer acme {
+			# Let's Encrypt gives certificates for IP addresses only with this profile (about 6 days each).
+			profile shortlived
+		}
+	}
+	reverse_proxy ui:80
+}

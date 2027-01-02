@@ -8,7 +8,8 @@ Everything runs with Docker Compose on one server:
 | `redis` | Redis 7, data kept on disk | the Docker network only |
 | `flyway` | applies kite-connect-analysis migrations once, then exits | — |
 | `kite`, `analysis`, `logs`, `news`, `ai` | the five Python services | the Docker network only |
-| `ui` | the built UI on nginx, forwarding `/svc/...` to the services | **port 80 on the internet** |
+| `https` | Caddy: HTTPS for the website, certificate renewed automatically | **ports 443 and 80 on the internet** (80 only redirects) |
+| `ui` | the built UI on nginx, forwarding `/svc/...` to the services | this server only (`127.0.0.1:8080`) |
 
 Each service creates its own tables on start: Flyway for kite, Alembic for news, ai and logs.
 The database starts empty: no data is copied from Supabase.
@@ -54,6 +55,7 @@ Then on the server, add the database password (letters and digits only; it goes 
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> /opt/trading-bot/deploy/.env
+echo "PUBLIC_HOST=<server-ip>" >> /opt/trading-bot/deploy/.env   # the address HTTPS is served on
 chmod 600 /opt/trading-bot/deploy/.env
 ```
 
@@ -71,14 +73,14 @@ cd /opt/trading-bot/deploy
 The first build takes 10–15 minutes: news-signals downloads PyTorch and bakes in the
 FinBERT and embedding models (the image is about 2.5 GB). Later updates are much faster.
 
-Open `http://<server-ip>/`. The access key is `SERVICE_API_KEY` from `.env`.
+Open `https://<server-ip>/`. The access key is `SERVICE_API_KEY` from `.env`.
 
 ## 5. Zerodha (Kite) login
 
 In the Kite developer console, set the app's **Redirect URL** to
 
 ```
-http://<server-ip>/kite/callback
+https://<server-ip>/kite/callback
 ```
 
 Kite access tokens expire every morning, so log in from the UI each trading day.
@@ -92,12 +94,12 @@ service, so the services themselves stay off the internet.
 
 | What | URL |
 |---|---|
-| UI | http://194.163.190.222/ |
-| kite-connect-analysis | http://194.163.190.222/svc/kite/docs |
-| analysis-service | http://194.163.190.222/svc/analysis/docs |
-| ai-trade-decision-service | http://194.163.190.222/svc/ai/docs |
-| news-signals | http://194.163.190.222/svc/news/docs |
-| logging-service | http://194.163.190.222/svc/logs/docs |
+| UI | https://194.163.190.222/ |
+| kite-connect-analysis | https://194.163.190.222/svc/kite/docs |
+| analysis-service | https://194.163.190.222/svc/analysis/docs |
+| ai-trade-decision-service | https://194.163.190.222/svc/ai/docs |
+| news-signals | https://194.163.190.222/svc/news/docs |
+| logging-service | https://194.163.190.222/svc/logs/docs |
 
 `/svc/<name>/health` answers without a key. Endpoints that need one take the
 `X-API-Key: <SERVICE_API_KEY>` header; in the docs page, use **Authorize**.
@@ -183,13 +185,11 @@ Copy dumps off the server now and then: they are lost with it.
 
 ## Security
 
-The UI is served over plain HTTP on the server's IP, so the access key travels unencrypted.
-Until there is a domain with HTTPS, either:
+The `https` container (Caddy, `Caddyfile`) serves the website over HTTPS and redirects `http://`.
+It gets a free Let's Encrypt certificate for the server's IP address, valid about 6 days, and
+renews it by itself. Ports 80 and 443 must stay open for that.
 
-- allow port 80 only from your own IP in the Contabo control panel's firewall, or
-- skip port 80 entirely: set `UI_PUBLIC_PORT=127.0.0.1:8080` in `.env` and open it through
-  an SSH tunnel: `ssh -L 8080:localhost:8080 root@<server-ip>`, then `http://localhost:8080`
-  (the Kite redirect URL then becomes `http://localhost:8080/kite/callback`).
-
-With a domain, add a Caddy container in front of `ui` for automatic HTTPS and change the
-Kite redirect URL to `https://<domain>/kite/callback`.
+- `PUBLIC_HOST` in `.env` is the address the certificate is for. To move to a domain, point the
+  domain at the server, change `PUBLIC_HOST`, run `docker compose up -d https`, and update the
+  Kite redirect URL.
+- Certificate problems: `docker compose logs https`.
